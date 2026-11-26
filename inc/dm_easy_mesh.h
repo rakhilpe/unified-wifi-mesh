@@ -88,7 +88,7 @@ public:
     bool    m_colocated;
     // Key: AL MAC + haul type (see get_ap_mld_key()).
     hash_map_t      *m_ap_mld_map = NULL;
-    bool    m_bsta_mld_present;
+    bool    m_bsta_mld_present = false;
     dm_bsta_mld_t   m_bsta_mld;
     unsigned int    m_num_assoc_sta_mld;
     dm_assoc_sta_mld_t m_assoc_sta_mld[EM_MAX_ASSOC_STA_MLD];
@@ -1733,6 +1733,7 @@ public:
 	uint8_t get_supported_mlo_modes(em_haul_type_t haul, bool bsta);
 	// Builds the AP MLD configuration for a haul without updating the data model.
 	bool build_ap_mld_for_haul(em_haul_type_t haul, em_ap_mld_info_t *out_ap_mld_info);
+	bool update_bsta_mld_config(em_bsta_mld_info_t& config);
 
 	em_radio_cap_info_t *get_radio_cap_info(unsigned int index);
 	static em_radio_cap_info_t *get_radio_cap_info(void *dm, unsigned int index) { return (static_cast<dm_easy_mesh_t *>(dm))->get_radio_cap_info(index); }
