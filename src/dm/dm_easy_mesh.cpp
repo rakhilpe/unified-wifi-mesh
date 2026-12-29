@@ -4562,6 +4562,23 @@ void dm_easy_mesh_t::replace_assoc_sta_mld_info(const em_assoc_sta_mld_info_t &a
     m_num_assoc_sta_mld++;
 }
 
+void dm_easy_mesh_t::remove_assoc_sta_mld_info(const mac_address_t mac)
+{
+    std::lock_guard<std::mutex> lock(m_sta_map_mutex);
+
+    for (unsigned int i = 0; i < m_num_assoc_sta_mld; i++) {
+        if (memcmp(m_assoc_sta_mld[i].m_assoc_sta_mld_info.mac_addr, mac,
+                sizeof(mac_address_t)) != 0) {
+            continue;
+        }
+        for (unsigned int j = i + 1; j < m_num_assoc_sta_mld; j++) {
+            m_assoc_sta_mld[j - 1] = m_assoc_sta_mld[j];
+        }
+        m_assoc_sta_mld[--m_num_assoc_sta_mld].init();
+        return;
+    }
+}
+
 unsigned int dm_easy_mesh_t::copy_assoc_sta_mld_info(
     em_assoc_sta_mld_info_t (&info)[EM_MAX_ASSOC_STA_MLD])
 {

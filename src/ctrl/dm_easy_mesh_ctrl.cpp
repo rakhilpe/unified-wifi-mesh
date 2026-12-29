@@ -3743,6 +3743,11 @@ int dm_easy_mesh_ctrl_t::analyze_sta_assoc_event(em_bus_event_t *evt, em_cmd_t *
 
     if (params->assoc.assoc_event == false) {
         pdm->apply_sta_disassociation(params->assoc);
+    } else if (pdm->is_sta_mld(params->assoc.cli_mac_address)) {
+        // Clear retained MLD statistics from the previous association.
+        em_assoc_sta_traffic_stats_t stats = {};
+        memcpy(stats.sta_mac, params->assoc.cli_mac_address, sizeof(mac_address_t));
+        pdm->update_sta_traffic_stats(stats);
     }
 
     is_ap_mld = pdm->is_ap_mld_mac(params->assoc.bssid);

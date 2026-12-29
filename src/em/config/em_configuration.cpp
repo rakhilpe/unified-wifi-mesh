@@ -575,10 +575,21 @@ void em_configuration_t::handle_state_topology_notify()
 
     sta = static_cast<dm_sta_t *> (hash_map_get_first(dm->m_sta_dassoc_map));
     while (sta != NULL) {
+        em_assoc_sta_mld_info_t *info = dm->find_assoc_sta_mld_info(sta->m_sta_info.id);
+        if (info != NULL && info->num_affiliated_sta > 0) {
+            em_printfout("Skipping link-only disassociation notification for STA MLD %s BSSID=%s remaining_links=%u",
+                util::mac_to_string(sta->m_sta_info.id).c_str(),
+                util::mac_to_string(sta->m_sta_info.bssid).c_str(), info->num_affiliated_sta);
+            sta = static_cast<dm_sta_t *>(hash_map_get_next(dm->m_sta_dassoc_map, sta));
+            continue;
+        }
             sta_str = util::mac_to_string(sta->m_sta_info.id);
             notif_ret = send_topology_notification_by_client(sta->m_sta_info.id, sta->m_sta_info.bssid, false);
             if (notif_ret < 0) {
                 em_printfout("topo notification: disassoc notif failed for sta=%s", sta_str.c_str());
+            } else {
+                get_mgr()->io_process(em_bus_event_type_sta_mld_remove,
+                    sta->m_sta_info.id, sizeof(mac_address_t));
             }
         sta = static_cast<dm_sta_t *> (hash_map_get_next(dm->m_sta_dassoc_map, sta));
     }

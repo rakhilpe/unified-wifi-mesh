@@ -3299,6 +3299,7 @@ typedef enum {
     em_bus_event_type_assoc_sta_link_metrics_response,
     em_bus_event_type_affiliated_sta_metrics_update,
     em_bus_event_type_ap_metrics_response,
+    em_bus_event_type_sta_mld_remove,
 
     em_bus_event_type_max
 } em_bus_event_type_t;

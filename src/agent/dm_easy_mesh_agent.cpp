@@ -141,12 +141,16 @@ int dm_easy_mesh_agent_t::analyze_sta_list(em_bus_event_t *evt, em_cmd_t *pcmd[]
     mac_addr_str_t  sta_mac_str, bss_mac_str, radio_mac_str;
     std::vector<dm_sta_t> known_stas;
     bool known = false;
+    em_assoc_sta_mld_info_t previous_mlds[EM_MAX_ASSOC_STA_MLD];
+    unsigned int previous_mld_count = 0;
     // A full list holds every associated STA, an add/remove list the STAs that changed
     bool full_list = (strstr(reinterpret_cast<char *>(evt->u.raw_buff), "\"WiFiAssociatedClients\"") != NULL);
 
     dm.init();
     if (full_list == true) {
         copy_sta_snapshot(known_stas);
+    } else {
+        previous_mld_count = copy_assoc_sta_mld_info(previous_mlds);
     }
 
     num_radios = m_num_radios;
@@ -159,11 +163,38 @@ int dm_easy_mesh_agent_t::analyze_sta_list(em_bus_event_t *evt, em_cmd_t *pcmd[]
         dm.m_bss[i] = m_bss[i];
     }
 
+    // For an add/remove list, start from the current affiliations so the decode merges added links into them.
+    for (idx = 0; idx < previous_mld_count; idx++) {
+        dm.replace_assoc_sta_mld_info(previous_mlds[idx]);
+    }
+
     dm.translate_and_decode_onewifi_subdoc(reinterpret_cast<char *>(evt->u.raw_buff),
         webconfig_subdoc_type_associated_clients, "Assoc clients");
-    // Refresh global STA-MLD entries from the latest decoded snapshot.
+
+    // Drop the links that departed, unless the same link was associated again in this update.
     for (idx = 0; idx < dm.m_num_assoc_sta_mld; idx++) {
-        replace_assoc_sta_mld_info(dm.m_assoc_sta_mld[idx].m_assoc_sta_mld_info);
+        em_assoc_sta_mld_info_t &update_mld = dm.m_assoc_sta_mld[idx].m_assoc_sta_mld_info;
+        unsigned int active_links = 0;
+        for (k = 0; k < update_mld.num_affiliated_sta; k++) {
+            const em_affiliated_sta_info_t &link = update_mld.affiliated_sta[k];
+            if ((dm.find_sta(update_mld.mac_addr, link.bssid, em_target_sta_map_disassoc) != NULL) &&
+                (dm.find_sta(update_mld.mac_addr, link.bssid, em_target_sta_map_assoc) == NULL)) {
+                em_printfout("STA MLD %s removing affiliation BSSID=%s link=%s",
+                    util::mac_to_string(update_mld.mac_addr).c_str(),
+                    util::mac_to_string(link.bssid).c_str(), util::mac_to_string(link.link_addr).c_str());
+                continue;
+            }
+            update_mld.affiliated_sta[active_links++] = link;
+        }
+        update_mld.num_affiliated_sta = active_links;
+    }
+
+    // Refresh global STA-MLD entries from the latest decoded snapshot.
+    // An MLD left with no links keeps its global entry until the disassociation notification is sent.
+    for (idx = 0; idx < dm.m_num_assoc_sta_mld; idx++) {
+        if (dm.m_assoc_sta_mld[idx].m_assoc_sta_mld_info.num_affiliated_sta > 0) {
+            replace_assoc_sta_mld_info(dm.m_assoc_sta_mld[idx].m_assoc_sta_mld_info);
+        }
     }
 
     for ( i = 0; i < num_radios; i++) {

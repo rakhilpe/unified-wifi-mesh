@@ -1721,6 +1721,8 @@ public:
 	static void update_assoc_sta_mld_info(void *dm, em_assoc_sta_mld_info_t *assoc_sta_mld_info) { (static_cast<dm_easy_mesh_t *>(dm))->update_assoc_sta_mld_info(assoc_sta_mld_info); }
 
 	void replace_assoc_sta_mld_info(const em_assoc_sta_mld_info_t &assoc_sta_mld_info);
+	// Agent manager-thread cleanup after sending the disassociation topology notification; missing rows are a no-op.
+	void remove_assoc_sta_mld_info(const mac_address_t mac);
 	// Copies the table and returns its count under the same lock.
 	unsigned int copy_assoc_sta_mld_info(em_assoc_sta_mld_info_t (&info)[EM_MAX_ASSOC_STA_MLD]);
 	// Copies configuration and runtime totals for the specified associated station MLD.

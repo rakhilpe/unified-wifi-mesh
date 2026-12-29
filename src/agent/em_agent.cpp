@@ -1664,6 +1664,14 @@ void em_agent_t::handle_bus_event(em_bus_event_t *evt)
             handle_sta_list(evt);
             break;
 
+        case em_bus_event_type_sta_mld_remove:
+            if (evt->data_len != sizeof(mac_address_t)) {
+                em_printfout("Invalid STA MLD removal length: %u", evt->data_len);
+                break;
+            }
+            m_data_model.remove_assoc_sta_mld_info(evt->u.raw_buff);
+            break;
+
         case em_bus_event_type_ap_cap_query:
             handle_ap_cap_query(evt);
             break;
